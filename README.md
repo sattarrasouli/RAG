@@ -38,8 +38,8 @@ A modern Retrieval-Augmented Generation (RAG) application built with Express.js 
 
 ### 1. Clone the repository
 ```bash
-git clone <your-repo-url>
-cd rag-app
+git clone https://github.com/sattarrasouli/RAG.git
+cd RAG
 ```
 
 ### 2. Install dependencies
