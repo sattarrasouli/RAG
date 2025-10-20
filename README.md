@@ -1,6 +1,13 @@
-# RAG Application
+# 🤖 RAG Application (Express.js & Vue.js)
 
-A modern Retrieval-Augmented Generation (RAG) application built with Express.js backend and Vue.js frontend. This application allows users to upload documents, process them into searchable vectors, and query them using natural language with AI-powered responses.
+[![RAG Status](https://img.shields.io/badge/Architecture-RAG-3178C6?style=for-the-badge&logo=openai&logoColor=fff)](https://openai.com/)
+[![Backend](https://img.shields.io/badge/Backend-Express.js-000000?style=for-the-badge&logo=express)](https://expressjs.com/)
+[![Frontend](https://img.shields.io/badge/Frontend-Vue.js-42b883?style=for-the-badge&logo=vue.js)](https://vuejs.org/)
+[![Code Style: Prettier](https://img.shields.io/badge/code%20style-prettier-ff69b4.svg?style=for-the-badge&logo=prettier)](https://prettier.io/)
+[![License](https://img.shields.io/github/license/sattarrasouli/RAG?style=for-the-badge)](./LICENSE)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/sattarrasouli/RAG/main.yml?branch=main&label=Build%20Status&logo=githubactions)](https://github.com/sattarrasouli/RAG/actions)
+
+A modern **Retrieval-Augmented Generation (RAG)** application built with an **Express.js** backend and **Vue.js** frontend. This application allows users to upload documents, process them into searchable vectors, and query them using natural language with AI-powered responses.
 
 ## 🚀 Features
 
