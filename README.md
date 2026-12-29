@@ -1,187 +1,91 @@
-# 🤖 RAG Application (Express.js & Vue.js)
+# Ask your documents
 
-[![RAG Status](https://img.shields.io/badge/Architecture-RAG-3178C6?style=for-the-badge&logo=openai&logoColor=fff)](https://openai.com/)
-[![Backend](https://img.shields.io/badge/Backend-Express.js-000000?style=for-the-badge&logo=express)](https://expressjs.com/)
-[![Frontend](https://img.shields.io/badge/Frontend-Vue.js-42b883?style=for-the-badge&logo=vue.js)](https://vuejs.org/)
-[![Code Style: Prettier](https://img.shields.io/badge/code%20style-prettier-ff69b4.svg?style=for-the-badge&logo=prettier)](https://prettier.io/)
-[![License](https://img.shields.io/github/license/sattarrasouli/RAG?style=for-the-badge)](./LICENSE)
-[![CI Status](https://img.shields.io/github/actions/workflow/status/sattarrasouli/RAG/main.yml?branch=main&label=Build%20Status&logo=githubactions)](https://github.com/sattarrasouli/RAG/actions)
+[![CI](https://github.com/sattarrasouli/RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/sattarrasouli/RAG/actions/workflows/ci.yml)
 
-A modern **Retrieval-Augmented Generation (RAG)** application built with an **Express.js** backend and **Vue.js** frontend. This application allows users to upload documents, process them into searchable vectors, and query them using natural language with AI-powered responses.
+Upload PDF, Word, text or Markdown files and ask questions about them. Answers cite their
+sources, down to the page of a PDF, so you can check them.
 
-## 🚀 Features
+![An answer that cites page 2 of handbook.pdf](docs/screenshot.png)
 
-- **Document Upload & Processing**: Support for PDF, DOCX, and TXT files
-- **Vector Search**: Efficient similarity search using HNSW algorithm
-- **AI-Powered Queries**: Natural language processing with OpenAI integration
-- **Modern UI**: Responsive Vue.js frontend with real-time feedback
-- **Security**: Rate limiting, CORS protection, and input validation
-- **Scalable Architecture**: Modular backend with service layer pattern
+- **Works without an API key.** A small model on your computer finds the right passages, in about
+  100 languages. Add a chat model, in the cloud or local with Ollama, to get written answers.
+- **Finds meaning, not only words.** "How much vacation do I get?" finds "27 days of paid holiday".
+- **Measured.** A test with 45 questions checks the search on every push.
 
-## 🛠️ Tech Stack
+Node.js, Express, PostgreSQL with pgvector, Transformers.js, Vue and Tailwind CSS.
 
-### Backend
-- **Express.js** - Web framework
-- **OpenAI API** - AI language model integration
-- **HNSW** - Vector similarity search
-- **PDF-Parse & Mammoth** - Document processing
-- **Winston** - Logging
-- **Joi** - Input validation
-- **Helmet & CORS** - Security middleware
+## Run it
 
-### Frontend
-- **Vue.js 3** - Progressive JavaScript framework
-- **Vite** - Build tool and dev server
-- **Axios** - HTTP client
-- **Tailwind CSS** - Utility-first CSS framework
+Needs Node.js 22.13 or newer.
 
-## 📋 Prerequisites
-
-- Node.js >= 18.0.0
-- npm >= 9.0.0
-- OpenAI API key
-
-## 🚀 Quick Start
-
-### 1. Clone the repository
 ```bash
-git clone https://github.com/sattarrasouli/RAG.git
-cd RAG
-```
-
-### 2. Install dependencies
-```bash
-npm run install:all
-```
-
-### 3. Environment Setup
-
-Create `.env` files in both backend and frontend directories:
-
-**Backend (.env)**
-```env
-PORT=3000
-NODE_ENV=development
-OPENAI_API_KEY=your_openai_api_key_here
-FRONTEND_URL=http://localhost:5173
-LOG_LEVEL=info
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=100
-```
-
-**Frontend (.env)**
-```env
-VITE_API_BASE_URL=http://localhost:3000/api
-VITE_APP_TITLE=RAG Application
-```
-
-### 4. Start development servers
-```bash
+npm install
 npm run dev
 ```
 
-This will start both backend (port 3000) and frontend (port 5173) servers concurrently.
+Open <http://localhost:5173>. The first start downloads the search model, about 130 MB.
+Documents are kept in `backend/data`, in a PostgreSQL that runs inside the app (PGlite).
 
-## 📁 Project Structure
+For written answers, copy `backend/.env.example` to `backend/.env` and name a chat model there.
+Any service with an OpenAI-compatible API works. The question and the five best passages are sent
+to that service.
 
-```
-rag-app/
-├── backend/
-│   ├── services/          # Business logic services
-│   ├── utils/            # Utility functions
-│   ├── data/             # Data storage
-│   ├── routes/           # API routes
-│   └── middleware/       # Express middleware
-├── frontend/
-│   ├── src/
-│   │   ├── components/   # Vue components
-│   │   ├── views/        # Page components
-│   │   ├── services/     # API services
-│   │   └── utils/        # Utility functions
-│   └── public/           # Static assets
-├── package.json          # Root package.json
-└── README.md
-```
-
-## 🔧 Available Scripts
-
-- `npm run dev` - Start both backend and frontend in development mode
-- `npm run build` - Build both applications for production
-- `npm run start` - Start both applications in production mode
-- `npm run test` - Run tests for both applications
-- `npm run lint` - Lint both applications
-- `npm run format` - Format code with Prettier
-
-## 📚 API Endpoints
-
-### Documents
-- `POST /api/documents/upload` - Upload and process documents
-- `GET /api/documents` - List all documents
-- `DELETE /api/documents/:id` - Delete a document
-
-### Queries
-- `POST /api/query` - Query documents with natural language
-- `GET /api/query/history` - Get query history
-
-### Health
-- `GET /api/health` - Health check endpoint
-
-## 🔒 Security Features
-
-- Rate limiting to prevent abuse
-- CORS protection
-- Input validation with Joi
-- Helmet.js for security headers
-- File upload restrictions
-- Environment variable protection
-
-## 🧪 Testing
+### With containers
 
 ```bash
-# Run backend tests
-npm run test:backend
-
-# Run frontend tests
-npm run test:frontend
-
-# Run all tests
-npm test
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env   # CHAT_MODEL and the others go here too
+docker compose up --build
 ```
 
-## 🚀 Deployment
+Open <http://localhost:3000>. The app has no sign-in, so it listens on your own computer only. Put
+a proxy with a sign-in in front of it before you share it.
 
-### Backend Deployment
-1. Set environment variables for production
-2. Build the application: `npm run build:backend`
-3. Start the server: `npm run start:backend`
+## How it works
 
-### Frontend Deployment
-1. Update API base URL in environment variables
-2. Build the application: `npm run build:frontend`
-3. Deploy the `dist` folder to your hosting service
+1. **Read:** the text of each page is split into passages of up to 180 words, between sentences.
+2. **Index:** a model turns each passage into a vector, stored with its page number in pgvector.
+3. **Search:** the question becomes a vector too, and the five closest passages are its sources.
+4. **Answer:** the chat model may use only these sources and has to cite them. Without a chat
+   model, the app shows the passages themselves.
 
-## 🤝 Contributing
+When a model fails, the app says so. It never replaces it by something worse without telling you.
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Commit your changes: `git commit -m 'Add amazing feature'`
-4. Push to the branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
+## How good is the search?
 
-## 📄 License
+`npm run eval` asks 45 questions about five invented documents of a bike shop. Most questions use
+other words than the text.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+| Search | Right passage first | In the top 3 | In the top 5 |
+|---|---|---|---|
+| First version (word hashes) | 31% | 53% | 64% |
+| Now | 73% | 89% | 96% |
 
-## 🆘 Support
+What the numbers changed:
 
-If you encounter any issues or have questions, please:
+- **No keyword search.** Combining it with the search by meaning is often recommended, but here it
+  gave worse results with all four models I tried, so I left it out.
+- **The model.** The best English-only model of the four, `gte-small`, was one question ahead,
+  which is too close to call. `multilingual-e5-small` reads many languages.
+- **One passage at a time.** Processed in batches, the compressed model gives slightly different
+  vectors, enough to change some results.
 
-1. Check the [Issues](https://github.com/yourusername/rag-app/issues) page
-2. Create a new issue with detailed information
-3. Include error logs and steps to reproduce
+The test is small and says nothing about the quality of the written answers, which depends on
+the chat model.
 
-## 🙏 Acknowledgments
+## API
 
-- OpenAI for providing the language model API
-- Vue.js team for the amazing framework
-- Express.js community for the robust web framework 
+| Request | What it does |
+|---|---|
+| `GET /api/documents` | The uploaded documents |
+| `POST /api/documents` | Upload up to 10 files of 20 MB, form field `documents` |
+| `DELETE /api/documents/{id}` | Delete a document and its passages |
+| `POST /api/query` | `{ "query": "…" }` gives `answer` and the numbered `sources` |
+| `POST /api/search` | `{ "query": "…", "limit": 5 }` gives the passages only |
+
+## Tests
+
+```bash
+npm test
+npm run lint
+npm run eval
+```

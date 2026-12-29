@@ -1,48 +1,30 @@
 {
-  "name": "rag-app",
-  "version": "1.0.0",
-  "description": "RAG (Retrieval-Augmented Generation) application with Express.js backend and Vue.js frontend",
+  "name": "rag",
+  "version": "2.0.0",
+  "description": "Ask questions about your documents and get answers that cite the page they come from",
   "private": true,
+  "type": "module",
   "workspaces": [
     "backend",
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "build": "npm run build:backend && npm run build:frontend",
-    "build:backend": "cd backend && npm run build",
-    "build:frontend": "cd frontend && npm run build",
-    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
-    "start:backend": "cd backend && npm start",
-    "start:frontend": "cd frontend && npm run preview",
-    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
-    "test": "npm run test:backend && npm run test:frontend",
-    "test:backend": "cd backend && npm test",
-    "test:frontend": "cd frontend && npm test",
-    "lint": "npm run lint:backend && npm run lint:frontend",
-    "lint:backend": "cd backend && npm run lint",
-    "lint:frontend": "cd frontend && npm run lint",
-    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,vue,json,md}\""
-  },
-  "devDependencies": {
-    "concurrently": "^8.2.2",
-    "prettier": "^3.2.5"
+    "dev": "concurrently -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "test": "npm test --workspaces",
+    "eval": "npm run eval -w backend",
+    "lint": "eslint ."
   },
   "engines": {
-    "node": ">=18.0.0",
-    "npm": ">=9.0.0"
+    "node": ">=22.13"
   },
-  "keywords": [
-    "rag",
-    "retrieval-augmented-generation",
-    "express",
-    "vue",
-    "ai",
-    "nlp",
-    "vector-search"
-  ],
-  "author": "Your Name",
-  "license": "MIT"
-} 
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "concurrently": "^9",
+    "eslint": "^10",
+    "eslint-plugin-vue": "^10",
+    "globals": "^17"
+  }
+}

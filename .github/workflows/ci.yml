@@ -1,93 +1,54 @@
-name: CI/CD Pipeline
-
+name: CI
 on:
   push:
-    branches: [ main, develop ]
+    branches: ["**"]
   pull_request:
-    branches: [ main ]
-
+permissions:
+  contents: read
 jobs:
-  test-backend:
+  test:
     runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-    
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: rag, POSTGRES_PASSWORD: ci, POSTGRES_DB: rag }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U rag" --health-interval 5s --health-retries 10
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-        cache-dependency-path: backend/package-lock.json
-    
-    - name: Install backend dependencies
-      run: |
-        cd backend
-        npm ci
-    
-    - name: Run backend tests
-      run: |
-        cd backend
-        npm test
-      env:
-        NODE_ENV: test
-        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-    
-    - name: Run backend linting
-      run: |
-        cd backend
-        npm run lint
-
-  test-frontend:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm test -w backend
+        env: { TEST_DATABASE_URL: "postgres://rag:ci@localhost:5432/rag" }
+      - run: npm run build
+  search-quality:
     runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-    
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-        cache-dependency-path: frontend/package-lock.json
-    
-    - name: Install frontend dependencies
-      run: |
-        cd frontend
-        npm ci
-    
-    - name: Run frontend tests
-      run: |
-        cd frontend
-        npm test
-    
-    - name: Run frontend linting
-      run: |
-        cd frontend
-        npm run lint
-    
-    - name: Build frontend
-      run: |
-        cd frontend
-        npm run build
-
-  security:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v4
+        with: { path: backend/data/models, key: multilingual-e5-small }
+      - run: npm ci
+      - run: npm run eval
+  container:
     runs-on: ubuntu-latest
-    needs: [test-backend, test-frontend]
-    
+    timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Run security audit
-      run: |
-        npm audit --audit-level moderate
-        cd backend && npm audit --audit-level moderate
-        cd ../frontend && npm audit --audit-level moderate 
+      - uses: actions/checkout@v4
+      - name: Start it and ask a question
+        env: { POSTGRES_PASSWORD: ci }
+        run: |
+          docker compose up -d --build
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/health
+          echo "The office opens at nine." > hours.txt
+          curl -sf -F documents=@hours.txt http://localhost:3000/api/documents
+          curl -sf --json '{"query":"When can I come in?"}' http://localhost:3000/api/query | grep "opens at nine"
+          curl -sf http://localhost:3000/ | grep "Ask your documents"
+      - if: failure()
+        run: docker compose logs

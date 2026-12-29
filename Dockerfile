@@ -1,55 +1,21 @@
-# Multi-stage build for production
-FROM node:18-alpine AS base
-
-# Install dependencies only when needed
-FROM base AS deps
+FROM node:24-slim AS build
 WORKDIR /app
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+RUN npm ci
+COPY frontend frontend
+RUN npm run build && npm prune --omit=dev
 
-# Copy package files
-COPY package*.json ./
-COPY backend/package*.json ./backend/
-COPY frontend/package*.json ./frontend/
-
-# Install dependencies
-RUN npm ci --only=production && \
-    cd backend && npm ci --only=production && \
-    cd ../frontend && npm ci --only=production
-
-# Build the frontend
-FROM base AS frontend-builder
+FROM node:24-slim
 WORKDIR /app
-COPY frontend/package*.json ./frontend/
-RUN cd frontend && npm ci
-COPY frontend/ ./frontend/
-RUN cd frontend && npm run build
-
-# Production image
-FROM base AS runner
-WORKDIR /app
-
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Copy built frontend
-COPY --from=frontend-builder --chown=nextjs:nodejs /app/frontend/dist ./frontend/dist
-
-# Copy backend
-COPY --from=deps --chown=nextjs:nodejs /app/backend/node_modules ./backend/node_modules
-COPY --chown=nextjs:nodejs backend/ ./backend/
-
-# Copy root package.json
-COPY --chown=nextjs:nodejs package*.json ./
-
-# Switch to non-root user
-USER nextjs
-
-# Expose port
+ENV NODE_ENV=production HOST=0.0.0.0 DATA_DIR=/data
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/frontend/dist frontend/dist
+COPY backend backend
+RUN mkdir /data && chown node /data
+USER node
+VOLUME /data
 EXPOSE 3000
-
-# Set environment variables
-ENV NODE_ENV=production
-ENV PORT=3000
-
-# Start the application
-CMD ["node", "backend/server.js"] 
+CMD ["node", "backend/src/server.js"]

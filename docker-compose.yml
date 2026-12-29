@@ -1,37 +1,32 @@
-version: '3.8'
-
 services:
-  rag-app:
+  app:
     build: .
-    ports:
-      - "3000:3000"
+    # The app has no sign-in, so it is reachable from this computer only.
+    ports: ["127.0.0.1:3000:3000"]
     environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - FRONTEND_URL=http://localhost:3000
-    volumes:
-      - ./backend/data:/app/backend/data
+      DATABASE_URL: postgres://rag:${POSTGRES_PASSWORD:?set it in .env}@db:5432/rag
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      CHAT_API_KEY: ${CHAT_API_KEY:-}
+      CHAT_BASE_URL: ${CHAT_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+    volumes: ["models:/data"]
+    depends_on:
+      db: { condition: service_healthy }
     restart: unless-stopped
-
-  # Development setup
-  rag-app-dev:
-    build: 
-      context: .
-      target: deps
-    ports:
-      - "3000:3000"
-      - "5173:5173"
+  db:
+    image: pgvector/pgvector:pg17
     environment:
-      - NODE_ENV=development
-      - PORT=3000
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - FRONTEND_URL=http://localhost:5173
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/backend/node_modules
-      - /app/frontend/node_modules
-    command: npm run dev
-    profiles:
-      - dev 
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: rag
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  database:
+  models:
